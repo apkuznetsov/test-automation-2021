@@ -1,0 +1,132 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - 00-web-quiz-engine
+          - 01-backend-unit-testing
+          - 02-integration-testing
+          - 03-database-testing
+          - 04-bdd-testing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build passport core (needed by chapters 02-04)
+        run: mvn -B -q install -f core/passport/pom.xml
+      - name: Verify module
+        run: mvn -B clean verify -f ${{ matrix.module }}/pom.xml
+
+  quiz-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: npm
+          cache-dependency-path: 00-web-quiz-engine/package-lock.json
+      - name: Install
+        working-directory: 00-web-quiz-engine
+        run: npm ci
+      - name: Jest unit tests
+        working-directory: 00-web-quiz-engine
+        run: npx jest
+
+  ng17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+      - name: Build library and apps
+        working-directory: frontend
+        run: |
+          npx ng build calculator-shared
+          npx ng build app05
+          npx ng build app06
+      - name: Unit tests (karma/ChromeHeadless)
+        working-directory: frontend
+        run: |
+          npx ng test calculator-shared --watch=false --browsers=ChromeHeadless
+          npx ng test app05 --watch=false --browsers=ChromeHeadless
+          npx ng test app06 --watch=false --browsers=ChromeHeadless
+
+  e2e-app06:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+      - name: Build shared library (apps import it from dist)
+        working-directory: frontend
+        run: npx ng build calculator-shared
+      - name: Serve app06 and run Cypress
+        working-directory: frontend
+        run: |
+          npx ng serve app06 --port 4200 &
+          SERVE_PID=$!
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:4200/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -sf http://localhost:4200/ >/dev/null || { echo "dev server did not start" >&2; exit 1; }
+          npx cypress run --e2e --browser chrome
+          STATUS=$?
+          kill $SERVE_PID
+          exit $STATUS
+
+  e2e-quiz00:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: npm
+          cache-dependency-path: 00-web-quiz-engine/package-lock.json
+      - name: Install
+        working-directory: 00-web-quiz-engine
+        run: npm ci
+      - name: Build and start quiz stack (jar ships the built SPA + postgres)
+        run: bash 00-web-quiz-engine/docker/1-up.sh
+      - name: Cucumber BDD suite against the running stack
+        run: mvn -B verify -f 00-web-quiz-engine/pom.xml -DskipITs=false -Dit.test=BddIt -DfailIfNoTests=false
+      - name: Cypress e2e against the running stack
+        working-directory: 00-web-quiz-engine
+        run: npx cypress run --e2e --browser chrome --config baseUrl=http://localhost:8080
+      - name: Stop stack
+        if: always()
+        run: bash 00-web-quiz-engine/docker/2-down.sh

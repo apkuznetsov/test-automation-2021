@@ -3,6 +3,12 @@ const VueLoaderPlugin = require('vue-loader/lib/plugin');
 
 module.exports = {
     mode: 'development',
+    output: {
+        path: __dirname + '/src/main/resources/static/js/dist',
+        filename: 'bundle.js',
+        clean: true,
+    },
+
     devtool: 'source-map',
     entry: path.join(__dirname, 'src', 'main', 'resources', 'static', 'js', 'main.js'),
     devServer: {

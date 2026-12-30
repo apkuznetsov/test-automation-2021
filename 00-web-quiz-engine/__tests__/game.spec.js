@@ -29,7 +29,7 @@ describe('Game.vue', () => {
         expect(wrapper.find('.my-wrong-btn').exists()).toBe(true)
     })
 
-    test('Кооректно отображаются данные карточки викторины', () => {
+    test('Корректно отображаются данные карточки викторины', () => {
         const wrapper = mount(Index, {
             localVue,
             vuetify,

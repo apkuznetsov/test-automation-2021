@@ -1,19 +1,28 @@
-*.class
+# build artifacts
+target/
+node_modules/
+dist/
+coverage/
 
-*/.idea/
-*/.mvn/
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
 
-*/target/classes/
-*/target/generated-sources/
-*/target/generated-test-sources/
-*/target/maven-archiver/
-*/target/maven-status/
-*/target/test-classes/
+# env: служебные .env не коммитим; docker vars-*.env нужны compose-развёртыванию
+.env
+.env.*
+!.env.example
+!**/docker/vars-*.env
 
-00-web-quiz-engine/node_modules/
-00-web-quiz-engine/yarn-error.log
-00-web-quiz-engine/docker/autotests-0.0.1.jar
-00-web-quiz-engine/cypress/screenshots/
-00-web-quiz-engine/cypress/videos/
+# agent/service
+.dsh*
+.kilo*
+AGENTS.md
 
-04-bdd-testing/docker/autotests-0.0.1.jar
+# logs
+*.log
+
+# built SPA bundle
+00-web-quiz-engine/src/main/resources/static/js/dist/

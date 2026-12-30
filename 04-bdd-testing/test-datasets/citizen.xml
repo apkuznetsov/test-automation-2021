@@ -15,7 +15,7 @@
     <citizen id='17' surname='Иванов' name='Роман' patronymic='Иванович'
              birth_date='1972-09-21' birth_fed_place='Кабардино-Балкарская республика' birth_place='Невинномысск'/>
     <citizen id='18' surname='Иванова' name='Юлия' patronymic='Никитична'
-             birth_date='1979-06-17' birth_fed_place='Республика Калмыкия' birth_place='Междуреченск'/>
+             birth_date='1940-06-17' birth_fed_place='Республика Калмыкия' birth_place='Междуреченск'/>
     <citizen id='19' surname='Климова' name='Кира' patronymic='Артемьевна'
              birth_date='2001-01-09' birth_fed_place='Карачаево-Черкесская республика' birth_place='Москва'/>
     <citizen id='20' surname='Козлова' name='Ева' patronymic='Ивановна'
@@ -48,7 +48,7 @@
     <citizen id='33' surname='Родионов' name='Мирон' patronymic='Святославович'
              birth_date='1997-05-02' birth_fed_place='Алтайский край' birth_place='Киров'/>
     <citizen id='34' surname='Романов' name='Лев' patronymic='Романович'
-             birth_date='1995-07-29' birth_fed_place='Забайкальский край' birth_place='Белебей'/>
+             birth_date='1977-07-29' birth_fed_place='Забайкальский край' birth_place='Белебей'/>
     <citizen id='35' surname='Смирнова' name='Виктория' patronymic='Святославовна'
              birth_date='1941-05-18' birth_fed_place='Камчатский край' birth_place='Жигулёвск'/>
     <citizen id='36' surname='Старикова' name='Мария' patronymic='Дмитриевна'
@@ -56,7 +56,7 @@
     <citizen id='37' surname='Титов' name='Константин' patronymic='Викторович'
              birth_date='2002-05-02' birth_fed_place='Красноярский край' birth_place='Будённовск'/>
     <citizen id='38' surname='Ульянова' name='Вероника' patronymic='Анатольевна'
-             birth_date='1987-08-14' birth_fed_place='Пермский край' birth_place='Якутск'/>
+             birth_date='1975-08-14' birth_fed_place='Пермский край' birth_place='Якутск'/>
     <citizen id='39' surname='Щербакова' name='Анна' patronymic='Максимовна'
              birth_date='1947-08-13' birth_fed_place='Приморский край' birth_place='Ханты-Мансийск'/>
     <citizen id='40' surname='Яковлева' name='София' patronymic='Михайловна'

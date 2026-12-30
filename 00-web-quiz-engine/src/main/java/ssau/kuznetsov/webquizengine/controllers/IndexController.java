@@ -17,8 +17,8 @@ import java.util.HashMap;
 public class IndexController {
 
     private final QuizRepository quizRepo;
-    //@Value("${spring.profiles.active}")
-    private String profile = "dev";
+    @Value("${spring.profiles.active:dev}")
+    private String profile;
 
     @Autowired
     public IndexController(QuizRepository quizRepo) {
