@@ -21,8 +21,8 @@ import java.util.HashMap;
 public class GameController {
 
     private final QuizRepository quizRepo;
-    //@Value("${spring.profiles.active}")
-    private String profile = "dev";
+    @Value("${spring.profiles.active:dev}")
+    private String profile;
 
     @Autowired
     public GameController(QuizRepository quizRepo) {

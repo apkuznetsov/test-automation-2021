@@ -20,7 +20,7 @@ public class DatabaseUt extends PostgresConfig {
     @FlywayTest
     public void is_citizen_table_there() throws Exception {
         ITable xml = new SortedTable(
-                new FlatXmlDataSetBuilder().build(new FileInputStream("test-datasets\\citizen.xml"))
+                new FlatXmlDataSetBuilder().build(new FileInputStream("test-datasets/citizen.xml"))
                         .getTable("citizen"));
         ITable db = new SortedTable(
                 tester.getConnection().createDataSet()
@@ -33,7 +33,7 @@ public class DatabaseUt extends PostgresConfig {
     @FlywayTest
     public void is_passport_table_there() throws Exception {
         ITable xml = new SortedTable(
-                new FlatXmlDataSetBuilder().build(new FileInputStream("test-datasets\\passport.xml"))
+                new FlatXmlDataSetBuilder().build(new FileInputStream("test-datasets/passport.xml"))
                         .getTable("passport"));
         ITable db = new SortedTable(
                 tester.getConnection().createDataSet()
@@ -46,7 +46,7 @@ public class DatabaseUt extends PostgresConfig {
     @FlywayTest
     public void is_foreign_passport_table_there() throws Exception {
         ITable xml = new SortedTable(
-                new FlatXmlDataSetBuilder().build(new FileInputStream("test-datasets\\foreign-passport.xml"))
+                new FlatXmlDataSetBuilder().build(new FileInputStream("test-datasets/foreign-passport.xml"))
                         .getTable("foreign_passport"));
         ITable db = new SortedTable(
                 tester.getConnection().createDataSet()
@@ -67,17 +67,17 @@ public class DatabaseUt extends PostgresConfig {
         IDataSet db = tester.getConnection().createDataSet();
 
         ITable xml_citizen = new SortedTable(new FlatXmlDataSetBuilder().build(
-                        new FileInputStream("test-datasets\\citizen-deleted-citizen-11.xml"))
+                        new FileInputStream("test-datasets/citizen-deleted-citizen-11.xml"))
                 .getTable("citizen"));
         ITable db_citizen = new SortedTable(db.getTable("citizen"));
 
         ITable xml_passports = new SortedTable(new FlatXmlDataSetBuilder().build(
-                        new FileInputStream("test-datasets\\passport-deleted-citizen-11.xml"))
+                        new FileInputStream("test-datasets/passport-deleted-citizen-11.xml"))
                 .getTable("passport"));
         ITable db_passports = new SortedTable(db.getTable("passport"));
 
         ITable xml_foreign_passports = new SortedTable(new FlatXmlDataSetBuilder().build(
-                        new FileInputStream("test-datasets\\foreign-passport-deleted-citizen-11.xml"))
+                        new FileInputStream("test-datasets/foreign-passport-deleted-citizen-11.xml"))
                 .getTable("foreign_passport"));
         ITable db_foreign_passports = new SortedTable(db.getTable("foreign_passport"));
 
@@ -92,11 +92,11 @@ public class DatabaseUt extends PostgresConfig {
         passRep.callCreateValidPassportView();
 
         ITable xml = new SortedTable(
-                new FlatXmlDataSetBuilder().build(new FileInputStream("test-datasets\\valid-passport-view.xml"))
+                new FlatXmlDataSetBuilder().build(new FileInputStream("test-datasets/valid-passport-view.xml"))
                         .getTable("valid_passport_view"));
         ITable db = new SortedTable(
                 tester.getConnection()
-                        .createQueryTable("valid_passport_view", "SELECT * from valid_passport_view"));
+                        .createQueryTable("valid_passport_view", "SELECT serial_number, surname, name, patronymic, birth_date, birth_fed_place, birth_place, issuing_division_code, issuing_division_name, issue_date, years_old_when_passported FROM valid_passport_view"));
 
         Assertion.assertEquals(xml, db);
     }

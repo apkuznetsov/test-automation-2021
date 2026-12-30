@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.mockito.MockitoSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.domain.Page;
@@ -22,6 +23,7 @@ import ssau.kuznetsov.webquizengine.models.QuizUser;
 import ssau.kuznetsov.webquizengine.repositories.QuizCompletedRepository;
 import ssau.kuznetsov.webquizengine.repositories.QuizRepository;
 import ssau.kuznetsov.webquizengine.repositories.QuizUserRepository;
+import ssau.kuznetsov.webquizengine.security.SecurityConfig;
 import ssau.kuznetsov.webquizengine.security.UserService;
 
 import java.time.LocalDateTime;
@@ -35,6 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ApiController.class)
+@Import(SecurityConfig.class)
 public class EndpointsIt {
 
     @Autowired

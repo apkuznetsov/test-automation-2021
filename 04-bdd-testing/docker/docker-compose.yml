@@ -1,20 +1,19 @@
-version: '2.2'
-
 services:
   app:
-    image: 'autotests:latest'
+    image: passport-app:local
     build:
-      context: .
-    container_name: app
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: passport-app
     ports:
-      - 8080:8080
+      - 8081:8080
     depends_on:
       - db
     env_file:
       - vars-spring.env
-          
+
   db:
     image: 'postgres:10.18'
-    container_name: db
+    container_name: passport-db
     env_file:
       - vars-postgres.env

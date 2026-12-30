@@ -17,8 +17,8 @@ import java.util.HashMap;
 public class HistoryController {
 
     private final QuizCompletedRepository quizCompletedRepo;
-    //@Value("${spring.profiles.active}")
-    private String profile = "dev";
+    @Value("${spring.profiles.active:dev}")
+    private String profile;
 
     @Autowired
     public HistoryController(QuizCompletedRepository quizCompletedRepo) {

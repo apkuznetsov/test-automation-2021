@@ -1,440 +1,201 @@
-﻿# Автоматизация тестирования программного обеспечения (2021)
+# Software Test Automation Course (2021)
 
-1. [REST API. Описание API веб-приложения](#quizapi)
-2. [Vue.js. Описание пользовательского интерфейса веб-приложения](#quizui)
-3. [Docker. Описание развёртывания веб-приложения](#quizdevops)
-4. [DBUnit. Модульное тестирование баз данных](#lab3)
-5. [JUnit. Модульное тестирование серверной части веб-приложений](#lab1)
-6. [JUnit и Mockito. Модульное тестирование серверной части веб-приложения](#quizbackend)
-7. [Jest. Модульное тестирование клиентской части веб-приложения](#quizfrontend)
-8. [Jasmine. Модульное тестирование клиентской части веб-приложений](#lab5)
-9. [Flyway и TestContainers. Интеграционное тестирование веб-приложений](#lab2)
-10. [Gherkin и Cucumber. Разработка через поведение](#lab4)
-11. [Gherkin и Cucumber. Интеграционное тестирование веб-приложения](#quizapp)
-12. [Cypress. Сквозное тестирование веб-приложений](#lab6)
-13. [Cypress. Сквозное тестирование веб-приложения](#quize2e)
+![CI](https://github.com/apkuznetsov/test-automation-2021/actions/workflows/ci.yml/badge.svg?branch=main)
+![License](https://img.shields.io/badge/license-Apache--2.0-yellowgreen)
+![Java](https://img.shields.io/badge/Java-17-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.12-green?logo=springboot&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-17.3-dd0031?logo=angular&logoColor=white)
+![Vue](https://img.shields.io/badge/Vue-2.6-4fc08d?logo=vuedotjs&logoColor=black)
+![Cypress](https://img.shields.io/badge/Cypress-16-333333?logo=cypress&logoColor=white)
+![Testcontainers](https://img.shields.io/badge/Testcontainers-1.21-blue)
 
-## API <a name="quizapi"></a>
-A simple engine for creating and solving quizzes through HTTP API.
+[English](README.md) | [Русский](README-ru.md)
 
-### Running the application
-Docker image
+A hands-on course on automated testing of web applications, built around two small
+Spring Boot apps and an Angular workspace. Every chapter adds a new testing layer
+(unit → database → integration → BDD → frontend → E2E) on top of code that keeps
+working end to end. It is a showcase, not a library: the point is *how each layer
+is wired and verified*, with exact test counts you can reproduce.
 
-### Description
-The service API supports creating, getting, and solving quizzes.
-Each quiz has an id, title, text, some options. Some of the options are correct (from 0 to all).
-The answer is not returned in the API.
+## What is tested, and with what
 
-### Operations and their results
-To perform any actions with quizzes a quizUser has to be registered and then authorized via HTTP Basic Auth.
-Otherwise, the service returns the `HTTP 401 (Unauthorized)` code.
+| Chapter | Directory | Subject | Verified by (counts reproduced in CI-parity runs) |
+|---|---|---|---|
+| 0 — Quiz app | `00-web-quiz-engine/` | Full-stack quiz engine (Spring Boot REST + Vue 2 SPA) | 14 MockMvc tests, 8 Jest tests, 3 Cypress E2E, 3 Cucumber scenarios (against the running Docker Compose stack) |
+| 1 — Backend unit | `01-backend-unit-testing/` | Calculator over binary (base-2) numbers; parameterized and dynamic JUnit 5 tests driven by CSV data | 6042 JUnit 5 tests |
+| 2 — Integration | `02-integration-testing/` | Passport REST API against Testcontainers PostgreSQL | 16 integration tests |
+| 3 — Database | `03-database-testing/` | Flyway migrations (triggers, views, procedures) + DBUnit assertions | 16 integration + 5 DBUnit tests |
+| 4 — BDD | `04-bdd-testing/` | Gherkin scenarios via Cucumber against the deployed stack | 16 + 5 tests, 3 BDD scenarios (`BddIt`, requires the running stack) |
+| 5 — Frontend unit | `frontend/projects/app05` | Angular 17 calculator; Jasmine/Karma | 11 lib specs + 5 app specs |
+| 6 — E2E | `frontend/projects/app06` | Cypress 16 end-to-end on the same app | 5 Karma specs + 15 E2E tests |
 
----
+The passport application shared by chapters 2–4 lives in one module,
+[`core/passport/`](core/passport/) (artifact `passport-core`); each chapter keeps
+only its own test layer.
 
-### Register a new quizUser
-To register a new quizUser, you need to send a JSON with `email` and `password` via `POST` request.
+## Architecture
 
-The service returns 200, if the registration has been completed successfully.
-
-If the email is already taken by another quizUser, the service will return `HTTP 400`.
-
-Here are some additional restrictions to the format of quizUser credentials:
-- an email must have a valid format (with `@` and `.`);
-- password must have at least five characters.
-
-If any of them are not satisfied, the service will also return `HTTP 400`.
-
-All the following operations needs a registered quizUser to be successfully completed.
-
----
-
-### Create a new quiz
-To create a new quiz, you need to send a JSON via `POST` request with the following keys: 
-- `title`: string, required;
-- `text`: string, required;
-- `options`: an array of strings, it's required, and should contain at least 2 items; 
-- `answer`: an array of indexes of correct options, it's optional since all options can be wrong.
-
-The response contains the same JSON with generated `id`, but does not include `answer`.
-```json
-{"id":1,"title":"The Java Logo","text":"What is depicted on the Java logo?","options":["Robot","Tea leaf","Cup of coffee","Bug"]}
+```mermaid
+graph LR
+  subgraph quiz ["00-web-quiz-engine (chapter 0)"]
+    SPA["Vue 2 SPA (bundled into the jar at build)"] --> API["Spring Boot REST /api"]
+    TPL["Thymeleaf pages /game /history"] --> API
+    API --> QDB[("PostgreSQL<br/>Flyway V1–V4")]
+  end
+  subgraph passport ["core/passport + chapters 2–4"]
+    PREST["PassportRestController /api/passport"] --> PDB[("PostgreSQL<br/>Flyway V1–V7<br/>trigger + view + procedure")]
+    ADMI["AdminController /admin (test fixtures)"] --> PDB
+  end
+  subgraph ng ["frontend/ workspace (chapters 5–6)"]
+    LIB["calculator-shared lib<br/>(inputs component, color directive, rounding pipe)"]
+    A5["app05 — unit tests"] --- LIB
+    A6["app06 — Cypress E2E"] --- LIB
+  end
+  TC["Testcontainers PostgreSQL"] -. runs inside .-> PREST
 ```
 
-If the request JSON does not contain `title` or `text`, or they are empty strings (`""`), then the response is `404`.
-If the number of options in the quiz is less than 2, the response is `404` as well.
+### Quiz play flow
 
----
-
-### Get a quiz
-To get an info about a quiz, you need to specify its `id` in url.
-
-```
-GET http://localhost:8889/api/quizzes/1
-```
-
-The response does not contain `answer`:
-```json
-{"id":1,"title":"The Java Logo","text":"What is depicted on the Java logo?","options":["Robot","Tea leaf","Cup of coffee","Bug"]}
+```mermaid
+sequenceDiagram
+  participant U as User (HTTP Basic)
+  participant A as /api
+  U->>A: POST /api/register {email, password}
+  U->>A: POST /api/quiz {title, question, answer…}
+  U->>A: GET /api/quizzes?page=N
+  U->>A: GET /api/quiz/{id}/mark/right | /mark/wrong
+  A-->>U: completion recorded (quiz_completed)
+  U->>A: GET /api/quizzes/completed
 ```
 
-If the quiz does not exist, the server returns `HTTP 404`.
+### Data model (by code)
 
----
-
-### Get all quizzes (with paging)
-The number of stored quizzes can be very large. 
-In this regard, obtaining all quizzes is performed page by page: 10 quizzes at once.
-
-```
-GET http://localhost:8889/api/quizzes
-```
-
-The response contains a JSON with quizzes (inside `content`) and some additional metadata:
-
-```json
-{
-"totalPages":1, "totalElements":3, "last":true, "first":true, "sort":{ }, "number":0, 
-"numberOfElements":3, "size":10, "empty":false, "pageable": { },
-"content":[
-  {"id":102,"title":"Test 1","text":"Text 1","options":["a","b","c"]},
-  {"id":103,"title":"Test 2","text":"Text 2","options":["a", "b", "c", "d"]},
-  {"id":202,"title":"The Java Logo","text":"What is depicted on the Java logo?","options":["Robot","Tea leaf","Cup of coffee","Bug"]}]
-}
+```mermaid
+erDiagram
+  quiz_user ||--o{ quiz : creates
+  quiz ||--o{ quiz_completed : answered
+  quiz_user ||--o{ quiz_completed : answers
+  citizen ||--o{ passport : holds
+  citizen ||--o{ foreign_passport : holds
+  issuing_division ||--o{ passport : issues
+  valid_passport_view }o..o| citizen : "V7 view: passport valid by age rules"
 ```
 
-We can pass the `page` param to navigate through pages `/api/quizzes?page=1`. 
-Pages start from 0 (the first page).
+## Quickstart
 
-If there is no quizzes, `content` is empty.
+Prerequisites: **JDK 17**, **Maven 3.9+**, **Docker**, Node **18** (quiz) and **20** (frontend).
 
-In all cases, the status code is `HTTP 200 (OK)`.
+```bash
+# 1. Quiz app + PostgreSQL in Docker (builds the jar first)
+bash 00-web-quiz-engine/docker/1-up.sh
 
----
+# 2. Register a user and use the API
+curl -X POST -H 'Content-Type: application/json' \
+     -d '{"email":"demo@example.com","password":"demo-pass-1"}' \
+     http://localhost:8080/api/register
+curl -u demo@example.com:demo-pass-1 http://localhost:8080/api/quizzes
 
-### Solving a quiz
-To solve a quiz, you need to pass an answer JSON-array with option indexes via `POST` request.
-
-It is also possible to send an empty array of options because some quizzes may not have correct options.
-
-The result is determined by the value of the boolean `success` key in the response json.
-
-- if the answer is correct:
-```json
-{"success":true,"feedback":"Congratulations, you're right!"}
+# 3. Stop and clean
+bash 00-web-quiz-engine/docker/2-down.sh
 ```
 
-- if the answer is incorrect:
-```json
-{"success":false,"feedback":"Wrong answer! Please, try again."}
+The same stack also serves the web UI: `1-up.sh` runs `npm ci` + `webpack --mode
+production` first, so the packaged jar ships the bundle at `/js/dist/bundle.js`.
+Setting `SPRING_PROFILES_ACTIVE=dev` switches pages back to the webpack dev server
+on :8000 for frontend work.
+
+### All checks at a glance
+
+```bash
+mvn -B install -f core/passport/pom.xml              # shared passport app
+mvn -B clean verify -f 01-backend-unit-testing/pom.xml
+mvn -B clean verify -f 02-integration-testing/pom.xml   # needs Docker
+mvn -B clean verify -f 03-database-testing/pom.xml      # needs Docker
+mvn -B clean verify -f 04-bdd-testing/pom.xml           # needs Docker
+mvn -B clean verify -f 00-web-quiz-engine/pom.xml       # BddIt needs -DskipITs=false + the running stack
+
+cd 00-web-quiz-engine && npm ci && npx jest             # Node 18
+cd frontend && npm ci \
+  && npx ng test calculator-shared --watch=false \
+  && npx ng test app05 --watch=false \
+  && npx ng test app06 --watch=false                    # Node 20, Chrome
+cd frontend && npx ng serve app06 & npx cypress run --e2e
 ```
 
-- If the specified quiz does not exist, the server returns `HTTP 404`.
+## API map — routes → required access
 
----
+### Quiz API (`00-web-quiz-engine`, HTTP Basic via Spring Security)
 
-### Get all completions of quizzes (with paging)
-The API provides an operation to get all completions of quizzes for a quizUser.
-A response is separated by pages, since the service may return a lot of data.
+| Route | Method | Access |
+|---|---|---|
+| `/api/register` | POST | public |
+| `/api/quizzes`, `/api/quizzes/page/{page}`, `/api/quizzes/completed` | GET | authenticated |
+| `/api/quiz/{id}` | GET | authenticated |
+| `/api/quiz` | POST | authenticated |
+| `/api/quiz/{id}` | PUT, DELETE | authenticated |
+| `/api/quiz/{id}/mark/right`, `/api/quiz/{id}/mark/wrong` | GET | authenticated |
+| `/admin/create/quizzes`, `/admin/truncate/database` | GET | authenticated |
+| `/game`, `/history`, index page | GET | authenticated |
+| `/js/**`, `/error` | any | public |
+
+### Passport API (`core/passport`; course scope: no security layer)
+
+| Route | Method | Access |
+|---|---|---|
+| `/api/passport/all` | GET | anonymous |
+| `/api/passport/{serialNumber}` | GET | anonymous |
+| `/api/passport/{surname}/{name}/{birthDate}` | GET | anonymous |
+| `/api/passport/surname/{surname}`, `name/{name}`, `birth-date/{birthDate}` and pairwise combinations | GET | anonymous |
+| `/api/passport/citizen/{id}` | GET | anonymous |
+| `/admin/truncate/*`, `/admin/create/passport/*` | GET | anonymous (BDD fixtures) |
+
+## Tech stack (as pinned in the code)
+
+Spring Boot 3.2.12 (Java 17) · Spring Security · Spring Data JPA/Hibernate ·
+Flyway + `flyway-spring-test` 9.5 · Testcontainers 1.21.4 (PostgreSQL 10.18) ·
+JUnit 5.10 · Mockito · DBUnit 2.7 · Cucumber 7.34 · Jest 27 · Vue 2 ·
+Angular 17 + Karma/Jasmine · Cypress 16 · GitHub Actions (`.github/workflows/ci.yml`).
+
+## Repo layout
 
 ```
-GET  http://localhost:8889/api/quizzes/completed
+00-web-quiz-engine/   quiz app: Java backend + Vue 2 frontend + all test layers
+01-backend-unit-testing/   base-2 calculator + JUnit 5 param/dynamic tests (+ notebook generating the CSVs)
+core/passport/        shared passport web application (chapters 2–4)
+02-integration-testing/    Testcontainers IT
+03-database-testing/       DBUnit + migrations V6/V7 (trigger, view, procedure)
+04-bdd-testing/            Gherkin + Cucumber
+frontend/             Angular 17 workspace: calculator-shared lib, app05, app06
+about/                course archive: design docs, models (StarUML/Balsamiq), 2021 screenshots
 ```
 
-The response contains a JSON with quizzes (inside `content`) and some additional metadata:
-
-```json
-{
-"totalPages":1,"totalElements":5,"last":true,"first":true, "empty":false,
-"content":[
-  {"quizId":103,"quizTitle":"Test 3","completedAt":"2019-10-29T21:13:53.779542"},
-  {"quizId":102,"quizTitle":"Test 2","completedAt":"2019-10-29T21:13:52.324993"},
-  {"quizId":101,"quizTitle":"Test 1","completedAt":"2019-10-29T18:59:58.387267"},
-  {"quizId":101,"quizTitle":"Test 1","completedAt":"2019-10-29T18:59:55.303268"},
-  {"quizId":202,"quizTitle":"The Java Logo","completedAt":"2019-10-29T18:59:54.033801"}]
-}
-```
-
-Since it is allowed to solve a quiz multiple times, the response may contain duplicate quizzes, 
-but with different completion date.
-
-We removed some metadata keys from the response to keep it more simple to understand.
-
----
-
-### Deleting a quiz
-It is possible to delete a quiz, but this can only be done by its creator.
-
-```
-DELETE  http://localhost:8889/api/quizzes/1
-```
-
-If the operation was successful, the service returns `HTTP 204 (No content)`.
-
-If the specified quiz does not exist, the server returns `HTTP 404`.
-If the specified quizUser is not the creator of this quiz, the response contains `HTTP 403 (Forbidden)`.
-
-## Описание пользовательского интерфейса <a name="quizui"></a>
-Серверная часть приложения написана на языке Java при помощи фреймворков Spring Boot, клиентская часть – написана с помощью фреймворка Vue.js, в качестве СУБД используется PostgreSQL, обе части протестированы в среде разработки IntelliJ IDEA.
-
-На главной странице пользователю представлен список вопросов и ответов по определённой тематике. Нажав на ссылку «Изменить», текст вопроса, тематики и ответа появляются в окнах ввода, в которых пользователь может изменить содержимое; чтобы сохранить ввод – нужно щёлкнуть по кнопке «Сохранить». По нажатию на иконку корзины запись удаляется из системы (при следующей загрузке страницы будет недоступна).
-
-![](about/0-ui-main-page.png)
-
-Щёлкнув по кнопке «История», пользователь переходит на соответствующую страницу. На странице представлена история ответов текущего пользователя, включая отметку верно ли дан был ответ (пользователь контролирует себя сам).
-
-![](about/0-ui-history-page.png)
-
-Для того, чтобы вернуться на главную страницу, нужно щёлкнуть по кнопке «Главная».
-
-Щёлкнув по кнопке «Викторина», пользователь переходит на соответствующую страницу (рисунок 9). На этой странице пользователю отображаются все пары вопрос/ответ по одному разу, по окончанию викторины система переведёт пользователя на страницу истории ответов.
-
-Пользователю отображается тематика вопроса, текст вопроса и кнопка «Получить ответ». По нажатию кнопки, на её месте отображается надпись с ответом на вопрос, ниже этой надписи появляются две кнопки. По нажатию на кнопку «Правильный», в системе создаётся историческая запись о том, что пользователь ответил правильно на этот вопрос в настоящий момент времени, по нажатию на «Неправильной» – в записи отмечается, что ответ был неправильным. По нажатию на любую из этих кнопок, отображается следующий вопрос.
-
-![](about/0-ui-game-page.png)
-
-## Развёртывание приложения <a name="quizdevops"></a>
-Для тестирования приложения были развёрнуты два Docker-контейнера: контейнер приложения и контейнер СУБД PostgreSQL, с которым взаимодействует приложение.
-*   файл Dockerfile – содержит настройки создания Docker-образа из .jar-файла приложения;
-*   файл docker-compose.yml – в нём описаны образы и настройки развёртывания;
-*   файлы vars-postgres.env и vars-spring.env – в них описаны переменных среды, которые использует docker-compose при развёртывании контейнеров;
-*   файлы 1-up.bat и 2-down.bat – предназначены для запуска и остановки Docker-контейнеров.
-
-Также в приложении А представлен исходный код файла application-test.properties – этот файл содержит настройки для запуска тестов, которые будет обращаться к приложению и база данных, развёрнутым в Docker-контейнерах.
-
-
-## Модульное тестирование баз данных <a name="lab3"></a>
-В процессе выполнения заданий ознакомиться с фреймворком DBUnit. Изучить основы модульного тестирования баз данных.
-
-#### Задание
-Расширить функциональность программы из второй лабораторной работы:
-*   написать триггер, который удалит все данные о паспортах, при удалении человека из базы данных;
-*   добавить функционал удаления людей;
-*   написать хранимую процедуру, которая сохранит в представлении все данные о действительных паспортах;
-*   написать тест, которые проверит правильность работы триггера;
-*   написать тест, который проверит правильность выполнения процедуры.
-
-#### Выполнение
-Было реализовано модульное тестирование базы данных приложения. До запусков тестов фреймворк Testcontainers разворачивает временный экземпляр базы данных PostgreSQL 10.18, тесты взаимодействуют с этим экземпляром. Исходный код тестирования представлен в приложении Б.
-Настройка и разворачивание Docker-контейнера происходит в классе PostgresContainer. Тесты расположены в классе DbUt (расширяет класс PostgresContainer). Были разработаны 5 автоматизированных тестов.
-Три теста проверяют соответствие записей в базе данных и записей тестовых .xml-файлов. Записи таблицы citizen должны соответствовать записям файла dataset-citizen.xml, записи passport – dataset-passport.xml, записи foreign_passport – dataset-foreign-passport.xml.
-Один тест проверяет, что вместе с удалением гражданина (citizen) с id = 11, в таблицах passport и foreign_passport должны удалиться записи связанные с этим гражданином – проверяет срабатывание соответствующего триггера базы данных – delete_passports_when_trig().
-Последний тест проверяет создалось ли представление valid_passport_view при вызове процедуры create_valid_passport_view() – проверяется соответствуют ли записи dataset-valid-passport-view.xml записям представления valid_passport_view в базе данных.
-
-![](about/3-testing-result.png)
-
-## Модульное тестирование серверной части веб-приложений <a name="lab1"></a>
-В процессе выполнения заданий ознакомиться с созданием параметризованных и динамических тестов с использованием JUnit 5.
-
-#### Заданиe
-1. Реализовать простое консольное приложение калькулятор, позволяющее производить следующие арифметические операции в двоичной системе счисления: сложение, вычитание, умножение, деление, сложение по модулю 2.
-2. Реализовать несколько параметризованных тестов для проверки каждой арифметической операции. Должно быть, как минимум, по одному тесту, которые принимают в качестве параметров csv и источник данных. Отдельно проверить выбрасывание исключения (assertThrows) при попытке деления на 0.
-3. Подготовить yaml или csv файл с данными для тестирования. Реализовать динамические тесты на основе данных из подготовленного файла. У каждого теста должно быть читаемое имя.
-
-#### Выполнение
-Были реализованы четыре класса:
-1.	Calculator.Operation – внутренний класс-перечисление. Перечисление пяти операций над двоичными числами: сложение add, вычитание subtract, умножение multiply, деление divide и “исключающее или” xor.
-2.	Calculator – отвечает за операции над двоичными числами. Содержит публичный метод calculate, на вход которому подаются два целочисленных числа a и b и значение перечисления Operation. Двоичные числа
-3.	CalculatorUis – содержит статические строки, обозначающие обращение к пользователю. Эти строки используются в классе CalculatorUi.
-4.	CalculatorUi – класс консольного приложения, содержит точку входа в программу. Отвечает за пользовательский интерфейс.
-
-![](about/1-program.png)
-
-Данные для тестирования были сгенерированы на языке Python при помощи библиотеки NumPy, данные были экспортированы в формате .csv. 
-Была сгенерирована таблица из семи столбцов и тысячи строк: первые два столбца соответствуют входным числам a и b, остальные столбцы соответствуют результатам операций над этими числами. Минимальное и максимальное значение a и b: -10000 и 1000. На рисунке 2 представлен часть сгенерированной таблицы.
-
-![](about/1-testing-data.png)
-
-Были реализованы параметризованные тесты, проверяющие корректность результата операций над двоичными числами, в том числе тест проверяющий выброс исключения при попытке деления на ноль.
-Динамический тест использует все файлы формата .csv в текущим каталоге для создания динамических тестов, которые, как и параметризованные проверяют результаты операций.
-
-![](about/1-testing-result.png)
-
-## Модульное тестирование серверной части веб-приложения <a name="quizbackend"></a>
-Было реализовано модульное тестирование серверной части при помощи фреймворков JUnit и Mockito
-Были разработаны 14 автоматизированных тестов. Тесты проверяют работу конечных точек (endpoints) серверной части приложения. Всего тестируемых конечных точек – 8, для каждой реализован один тест, который проверяет ответ (в формате JSON) на GET-запрос в случае корректных данных запроса. Запросы к прочим подсистемам “мокируются” – запросы к базе данных и запросы к системе авторизации – перед запросами к этим подсистемам создаются их моки.
-
-![](about/0-test-backend-unit.png)
-
-## Модульное тестирование клиентской части веб-приложения <a name="quizfrontend"></a>
-Клиентская часть системы написано на фреймворке Vue.js. Модульное тестирование этой части системы реализовано с помощью фреймворка Jest.
-Были протестированы три компонента подсистемы: Vue-компонент главной страницы, страницы истории и страницы игры (викторины).
-
-![](about/0-test-frontend-unit.png)
-
-## Модульное тестирование клиентской части веб-приложений <a name="lab5"></a>
-В процессе выполнения заданий ознакомиться с фреймворком Angular. Изучить основы модульного тестирования Angular-приложения.
-
-#### Задание
-1.	Реализовать приложение калькулятор. На странице должны присутствовать два окна ввода с надписями, в которые пользователь может ввести только целые числа. Между вводами должен располагаться dropdown-элемент с возможными значениями: разделить, сложить, умножить, вычесть. Если выбрано разделить, то во второе окно ввода не должно быть возможности ввести 0. Вводы должны быть реализованы в виде отдельного Angular-компонента. На странице также должна находиться кнопка по нажатию на которую выполнится соответствующее арифметическое действие. Результат должен быть выведен в отдельной HTML-метки.
-2.	Реализовать Angular-директиву, которая окрасит результат в красный цвет, если он меньше нуля, в чёрный – если равен нулю и в зелёный – если больше нуля.
-3.	Реализовать собственный pipe-фильтр, который принимает в качестве входного значения количество знаков после запятой. Применить реализованный pipe-фильтр к результату
-4.	Написать модульные тесты для директивы, фильтра и для каждого компонента. В качестве фреймворка для тестирования можно использовать Jasmine или Jest.
-
-#### Приложение
-Было разработано одностраничное веб-приложение калькулятор при помощи фреймворка Angular.
-
-На странице присутствуют два окна ввода с надписями, в которые пользователь может ввести только целые числа. Между вводами располагается dropdown-элемент с возможными значениями: разделить, сложить, умножить, вычесть. Если выбрано разделить, то во второе окно ввода невозможно ввести число 0. Вводы реализованы в виде отдельного Angular-компонента. На странице находится кнопка, по нажатию на которую выполнится соответствующее арифметическое действие. Результат выводится в отдельной HTML-метке.
-
-Была реализована Angular-директива, которая окрашивает результат вычисления калькулятора в красный цвет, если он меньше нуля, в чёрный – если равен нулю и в зелёный – если больше нуля.
-
-Был реализован pipe-фильтр, который принимает в качестве входного значения количество знаков после запятой. Реализованный pipe-фильтр применяется к результату.
-
-![](about/5-program.png)
-
-#### Выполнение
-Были реализованы модульные тесты для директивы, фильтра и для каждого компонента. В качестве фреймворка для тестирования использовался Jasmine.
-
-Модульные тесты главного компонента:
-*   сложение 41 + 19 = 60;
-*   вычитание -92 - 93 = 1;
-*   умножение 52 * 54 = 2808;
-*   деление 74 : 2 = 37;
-*   наличие вывода расчёта.
-
-Модульные тесты компонента, содержащего окна ввода чисел:
-*   ввод букв в первое окно ввода – ввод невозможен;
-*   ввод числа 100 в первое окно – корректный ввод;
-*   ввод букв в второе окно ввода – ввод невозможен;
-*   ввод числа 100 во второе окно – корректный ввод;
-*   ввод нуля во второе окно при делении – ввод невозможен;
-*   наличие кнопки выполнения расчёта.
-
-Модульные тесты директивы:
-*   цвет фона красный при вводе -1 (ввод отрицательного числа);
-*   цвет фона чёрный при вводе 0 (ввод нуля);
-*   цвет фона зелёный при вводе 1 (ввод положительного числа).
-
-Модульные тесты pipe-фильтра:
-*   округление числа 1.23999999 до двух знаков после точки – правильный ответ 1.24;
-*   округление числа 373.532123 до одного знака после точки – правильный ответ 373.5.
-
-![](about/5-testing-result.png)
-
-## Интеграционное тестирование веб-приложений <a name="lab2"></a>
-В процессе выполнения заданий ознакомиться с фреймворком для управления миграциями баз данных Flyway и фреймворком для интеграционного тестирования Testcontainers.
-
-#### Задание
-1.	Необходимо спроектировать таблицы для хранения данных паспортов. У одного человека может быть несколько паспортов (внутренний, заграничный). Данные о просроченных и утерянных паспортах также хранятся в системе.
-2.	Создать Spring Boot приложение, в котором реализовать следующие конечные точки: 
-*   Получение данных о владельце паспорта по его серии и номеру.
-*   Получение данных о всех паспортных данных по фамилии, имени, году рождения. Любой из этих параметров может быть не задан. Если не задан ни один параметр – необходимо вывести все паспортные данные.
-*   Все DDL операции должны быть оформлены в виде миграций Flyway.
-3.  Протестировать интеграционное тестирование приложения с использованием фреймворка Testcontainers. Миграции с тестовыми данными (20-30 записей) должны накатываться при запуске тестов (для каждого теста отдельно или перед запуском всех тестов).
-
-#### Выполнение
-Приложение написано на языке Java при помощи фреймворка Spring Boot и протестирована в среде разработки IntelliJ IDEA, в качестве СУБД используется PostgreSQL.
-Основной частью приложения является REST-контроллер PassportRestcontroller (см. приложение А). В контроллере реализованы следующие конечные точки (endpoints): 
-*   получение данных о владельце паспорта по его серии и номеру;
-*   получение данных о всех паспортных данных по фамилии, имени, дате рождения; возможно получение данных по фамилии и имени, фамилии и году рождения, имени и фамилии, только по фамилии, только по имени, только по дате рождения – 7 конечных точек;
-*   получение всех паспортных данных.
-
-##### Миграция
-При запуске каждого теста разработанного приложения фреймворк Flyway производит следующие миграции:
-*   создаёт в базе данных таблицы citizen, foreign_passport, issuing_division, passport (таблицы соответствуют сущностям логической модели данных, представленной на рисунке 1);
-*   заполняет каждую таблицу 20 записями;
-*   после выполнения теста удаляет все таблицы вместе с записями.
-Все данные вымышлены (ФИО, серии и номера паспортов, подразделение выдачи и др.).
-При запуске приложения выполняются миграции Flyway (создаются и заполняются таблицы).
-
-![](about/2-migration-result.png)
-
-##### Тестирование
-Было реализовано интеграционное тестирование приложения. До запусков тестов фреймворк Testcontainers разворачивает временный экземпляр базы данных PostgreSQL 10.18, тесты взаимодействуют с этим экземпляром. Исходный код тестирования представлен в приложении В.
-Настройка и разворачивание Docker-контейнера происходит в классе BaseIt. Тесты расположены в классе PassportRestcontrollerIt (расширяет класс BaseIt).
-Были разработаны 16 автоматизированных тестов. Тесты проверяют работу конечных точек. Всего тестируемых конечных точек – 8, для каждой реализованы два теста: один тест проверяет ответ (в формате JSON) на GET-запрос в случае корректных данных запроса, другой тест – в случае некорректных данных (таких данных нет в системе) в ответ должно ничего не возвращаться и HTTP-статус должен быть NO CONTENT. Перед выполнением каждого теста фреймворк Flyway выполняет миграции базы данных, после выполнения – откатывает.
-
-![](about/2-testing-result.png)
-
-## Разработка через поведение <a name="lab4"></a>
-В процессе выполнения заданий познакомиться с языком Gherkin и с фреймворком Cucumber.
-
-#### Задание 1
-Разработать не менее 3 пользовательских сценария для программы, реализованной в процессе 2 и 3 лабораторных работах.
-
-#### Задание 2
-1.  Создать docker-compose.yaml файл, в нём описать образ СУБД PostgreSSL, которую необходимо развернуть. Для пароля, логина, порта использовать переменные среды.
-2.  Создать .bat файл для запуска Docker-контейнера. Перед запуском Docker-контейнера устанавливаются переменные среды (например, setx POSTGRES_PORT 5432).
-3.  Создать .bat файл для остановки Docker-контейнера.
-4.  Создать application-test.properties файл, в котором будут прописаны настройки для запуска тестов, которые будут обращаться к базе данных, развернутой в Docker-контейнере.
-
-#### Задание 3
-1.  Описать созданные пользовательские сценарии в нотации Gherkin.
-2.  Перед запуском тестов база данных должна быть пустая.
-3.  Реализовать интеграционное тестирование по разработанным пользовательским сценариям с помощью фреймворка Cucumber. После прохода сценария, база данных должна возвращаться в исходное состояние.
-
-#### Развёртывание
-Для тестирования приложения были развёрнуты два Docker-контейнера: контейнер приложения и контейнер СУБД PostgreSQL, с которым взаимодействует приложение.
-В приложении А представлен исходный код настроек развёртывания Docker-контейнеров:
-*   файл Dockerfile – содержит настройки создания Docker-образа из .jar-файла приложения;
-*   файл docker-compose.yml – в нём описаны образы и настройки развёртывания;
-*   файлы vars-postgres.env и vars-spring.env – в них описаны переменных среды, которые использует docker-compose при развёртывании контейнеров;
-*   файлы 1-up.bat и 2-down.bat – предназначены для запуска и остановки Docker-контейнеров.
-
-#### Выполнение
-Было реализовано тестирование приложения через поведение.
-
-Были разработаны три пользовательских сценария:
-*   получение паспорта по серии и номеру.feature
-*   получение списка паспортов по фамилии и имени.feature
-*   получение статуса 204 при запросе паспорта с не существующей серией и номером.feature
-
-Фреймворк Cucumber использует класс BddSteps, в котором описаны шаги тестирования (BDD steps): шаги представляют собой некоторые действия, которые выполняет фреймворк в соответствии с пользовательским сценарием. Описание шагов – это методы, написанные на языке Java и помеченные специальными аннотациями @Before, @Given, @When и @Then, на которые обращает внимание фреймворк Cucumber.
-В начале каждого сценария база данных очищается – удаляются все записи всех таблиц, и в зависимости от так называемого шага Given, который означает начальное условие, в базу данных добавляются некоторые данных. Начальные условия задаются с использование объекта класса AdminHttpClient и контроллера приложения AdminController; “пользователь” сценариев посылает HTTP-запросы приложению при помощи объекта класса UserHttpClient.
-
-![](about/4-testing-result.png)
-
-## Интеграционное тестирование веб-приложения <a name="quizapp"></a>
-Было реализовано тестирование приложения через поведение.
-
-Были разработаны три пользовательских сценария:
-*   добавление викторины.feature
-*   получение первой карточки.feature
-*   получение списка всех викторин.feature
-
-Фреймворк Cucumber использует класс BddSteps, в котором описаны шаги тестирования (BDD steps): шаги представляют собой некоторые действия, которые выполняет фреймворк в соответствии с пользовательским сценарием. Описание шагов – это методы, написанные на языке Java и помеченные специальными аннотациями @Before, @Given, @When и @Then, на которые обращает внимание фреймворк Cucumber.
-
-В начале каждого сценария база данных очищается – удаляются все записи всех таблиц, и в зависимости от так называемого шага Given, который означает начальное условие, в базу данных добавляются некоторые данных. Начальные условия задаются с использование объекта класса AdminHttpClient и контроллера приложения AdminController; “пользователь” сценариев посылает HTTP-запросы приложению при помощи объекта класса UserHttpClient.
-
-![](about/0-test-integration.png)
-
-## Сквозное тестирование веб-приложений <a name="lab6"></a>
-В процессе выполнения заданий ознакомиться с библиотеками для сквозного тестирования фронтэнд-приложений. За основу взять приложение из 5 лабораторной работы. В качестве фреймворка для тестирования можно использовать Cypress или Protractor.
-
-#### Задание
-Необходимо создать несколько UI-тестов:
-1.	Проверить, что наличия на странице полей ввода, dropdown и кнопки расчёта.
-2.	Проверить, что корректно работают все арифметические действия.
-3.	Проверить, что в поля ввода можно ввести только цифры.
-4.	Проверить, что при выборе деления во второе поле ввода нельзя ввести 0.
-5.	Проверить, цвета результата в зависимости от знака.
-
-#### Выполнение
-Были реализованы тесты для сквозного тестирования разработанного калькулятора. В качестве фреймворка для тестирования использовался Cypress.
-Сквозные тесты приложения:
-*   существует первое окно ввода;
-*   существует второе окно ввода;
-*   существует выпадающий список операций;
-*   существует кнопка расчёта;
-*   корректный ответ сложения 41 + 19 = 60;
-*   корректный ответ вычитания -92 - 93 = -185;
-*   корректный ответ вычитания умножения 52 * 54 = 2808;
-*   корректный ответ деления 74 : 2 = 37;
-*   пустая строка при вводе букв в ввод 1;
-*   пустая строка при вводе букв в ввод 2;
-*   возможно ввести 0 во второй ввод при операции сложения;
-*   невозможно ввести 0 во второй ввод при операции деления;
-*   зелёный фон при ответе положительном числе (1 + 1 = 1);
-*   чёрный фон при ответе нуле (0 + 0 = 0);
-*   красный фон при отрицательном ответе (1 - 5 = -4).
-
-![](about/6-testing-result.png)
-
-## Сквозное тестирование веб-приложения <a name="quize2e"></a>
-Были реализованы тесты для сквозного тестирования разработанной системы. В качестве фреймворка для тестирования использовался Cypress.
-
-Сквозные тесты приложения:
-*   добавление викторины: пользователь вводит в поля ввода тематику, вопрос и ответы викторины, затем нажимает на кнопку «Сохранить», викторина отображается в списке викторин;
-*   удаление викторины: пользователь добавляет викторину, затем удаляет её по нажатию на иконку корзины, викторина удаляется из системы и отсутствует в списке викторин;
-*   изменение викторины: пользователь добавляет викторину, затем нажимают на кнопку «Изменить», тематика, вопрос и ответ изменяемой викторины отображены в полях ввода, пользователь меняет эти данные, затем нажимает на кнопку «Сохранить», изменения викторины отображены в списке викторин.
-
-![](about/0-test-end-to-end.png)
+## Caveats (known limitations)
+
+- **UI of chapter 0**: the sources in `src/main/resources/static/js` are plain ES modules; the runnable
+  bundle is built by `npm run build` (run by CI and `1-up.sh`) into the git-ignored `static/js/dist/`.
+- **`BddIt`** (chapters 0 and 4) talks HTTP to `localhost:8080`, so it is skipped by default and
+  enabled in CI after `docker/1-up.sh` (`-DskipITs=false -Dit.test=BddIt`).
+- **DBUnit expected data** in chapters 3–4 is age-stable by construction: seed birthdays and issue
+  dates keep every passport permanently inside (or outside) the view's age buckets, and the volatile
+  `years_old` column is excluded from the view comparison by projection.
+- **The Cypress binary** currently fails to launch on macOS 26/27 (`--no-sandbox` rejection);
+  run E2E through the `cypress/included` Docker image locally, or on any Linux CI.
+- This page has a Russian mirror, [README-ru.md](README-ru.md), with the same sections and tables;
+  the original 2021 course write-up (with its lab-appendix references) remains in git history.
+
+## Course archive (2021 screenshots)
+
+The UI as delivered in the 2021 course run (kept for provenance; not screenshots of the current build):
+
+| Main page | History | Quiz |
+|---|---|---|
+| ![main](about/0-ui-main-page.png) | ![history](about/0-ui-history-page.png) | ![game](about/0-ui-game-page.png) |
+
+Test-run protocols per chapter: [`about/`](about/) (`1-testing-result.png` … `6-testing-result.png`).
+Editable diagram sources: `*.mdj` open in [StarUML](https://staruml.io/),
+`*.bmpr` in [Balsamiq Mockups](https://balsamiq.com/); rendered PNG copies of
+both are committed alongside.
+
+## License
+
+Apache-2.0 — see [LICENSE](LICENSE).

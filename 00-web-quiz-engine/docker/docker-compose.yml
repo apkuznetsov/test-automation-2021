@@ -1,20 +1,21 @@
-version: '2.2'
-
 services:
   app:
-    image: 'autotests:latest'
+    image: quiz-app:local
     build:
-      context: .
-    container_name: app
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: quiz-app
     ports:
       - 8080:8080
     depends_on:
       - db
     env_file:
       - vars-spring.env
-          
+    environment:
+      SPRING_PROFILES_ACTIVE: ${QUIZ_PROFILE:-prod}
+
   db:
     image: 'postgres:10.18'
-    container_name: db
+    container_name: quiz-db
     env_file:
       - vars-postgres.env

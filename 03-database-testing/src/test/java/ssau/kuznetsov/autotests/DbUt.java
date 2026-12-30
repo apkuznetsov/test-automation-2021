@@ -96,7 +96,7 @@ public class DbUt extends PostgresqlContainer {
                         .getTable("valid_passport_view"));
         ITable db = new SortedTable(
                 tester.getConnection()
-                        .createQueryTable("valid_passport_view", "SELECT * from valid_passport_view"));
+                        .createQueryTable("valid_passport_view", "SELECT serial_number, surname, name, patronymic, birth_date, birth_fed_place, birth_place, issuing_division_code, issuing_division_name, issue_date, years_old_when_passported FROM valid_passport_view"));
 
         Assertion.assertEquals(xml, db);
     }

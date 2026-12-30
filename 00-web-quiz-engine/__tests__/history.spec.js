@@ -34,7 +34,7 @@ describe('History.vue', () => {
         expect(wrapper.find('.my-row').exists()).toBe(true)
     })
 
-    test('Кооректно отображаются данные викторины', () => {
+    test('Корректно отображаются данные викторины', () => {
         const wrapper = mount(Index, {
             localVue,
             vuetify,

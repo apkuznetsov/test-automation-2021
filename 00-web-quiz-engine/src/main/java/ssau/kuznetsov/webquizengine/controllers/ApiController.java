@@ -15,7 +15,7 @@ import ssau.kuznetsov.webquizengine.repositories.QuizCompletedRepository;
 import ssau.kuznetsov.webquizengine.repositories.QuizRepository;
 import ssau.kuznetsov.webquizengine.repositories.QuizUserRepository;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.time.LocalDateTime;
 import java.util.List;
 

@@ -1,8 +1,9 @@
 package ssau.kuznetsov.webquizengine.Bdd.helpers;
 
-import org.apache.tomcat.util.codec.binary.Base64;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+
+import java.util.Base64;
 
 public class HttpClientConfig {
 
@@ -21,9 +22,7 @@ public class HttpClientConfig {
     static {
         ADMIN_HTTP_HEADERS = new HttpHeaders();
         String plainCreds = "example@example.com" + ":" + "qwerty";
-        byte[] plainCredsBytes = plainCreds.getBytes();
-        byte[] base64CredsBytes = Base64.encodeBase64(plainCredsBytes);
-        String authHeader = "Basic " + new String(base64CredsBytes);
+        String authHeader = "Basic " + Base64.getEncoder().encodeToString(plainCreds.getBytes());
         ADMIN_HTTP_HEADERS.add("Authorization", authHeader);
 
         ADMIN_HTTP_ENTITY = new HttpEntity<>(null, ADMIN_HTTP_HEADERS);

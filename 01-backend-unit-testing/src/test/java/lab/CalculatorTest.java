@@ -160,7 +160,7 @@ class CalculatorTest {
     Collection<DynamicTest> runDynamicTest() {
         Collection<DynamicTest> tests = new ArrayList<>();
 
-        Path currRelativePath = Paths.get("");
+        Path currRelativePath = Paths.get("src", "test", "resources", "lab");
         String currFolder = currRelativePath.toAbsolutePath().toString();
         File folder = new File(currFolder);
         String[] folderContent = folder.list();
